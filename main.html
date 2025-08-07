@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Uzbekistan Energy Potential Estimator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        
+        .card {
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+        
+        #result-container>div {
+            opacity: 0;
+            transform: translateY(20px);
+            animation: fadeIn 0.5s forwards;
+        }
+        
+        @keyframes fadeIn {
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+    </style>
+</head>
+
+<body class="bg-gray-50 text-gray-800">
+
+    <div class="container mx-auto p-4 md:p-8 max-w-4xl">
+        <!-- Header -->
+        <header class="text-center mb-8">
+            <h1 class="text-3xl md:text-4xl font-bold text-teal-600">Uzbekistan Renewable Energy Estimator</h1>
+            <p class="mt-2 text-md text-gray-600">Select a location to see its potential for solar, wind, and hydropower.</p>
+        </header>
+
+        <!-- Selection Controls -->
+        <div class="bg-white p-6 rounded-xl shadow-md mb-8">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <!-- Country Dropdown (Disabled) -->
+                <div>
+                    <label for="country" class="block text-sm font-medium text-gray-700 mb-1">Country</label>
+                    <select id="country" class="w-full bg-gray-200 border-gray-300 rounded-md shadow-sm focus:ring-teal-500 focus:border-teal-500" disabled>
+                        <option>Uzbekistan</option>
+                    </select>
+                </div>
+                <!-- Region Dropdown -->
+                <div>
+                    <label for="region" class="block text-sm font-medium text-gray-700 mb-1">Region (Viloyat)</label>
+                    <select id="region" class="w-full border-gray-300 rounded-md shadow-sm focus:ring-teal-500 focus:border-teal-500">
+                        <option value="">Select a Region</option>
+                    </select>
+                </div>
+                <!-- District Dropdown -->
+                <div>
+                    <label for="district" class="block text-sm font-medium text-gray-700 mb-1">District (Tuman)</label>
+                    <select id="district" class="w-full border-gray-300 rounded-md shadow-sm focus:ring-teal-500 focus:border-teal-500" disabled>
+                        <option value="">Select a Region First</option>
+                    </select>
+                </div>
+            </div>
+            <div class="mt-6 text-center">
+                <button id="estimate-btn" class="bg-teal-600 text-white font-bold py-2 px-6 rounded-lg hover:bg-teal-700 transition duration-300 shadow-md disabled:bg-gray-400">
+                    Estimate Potential
+                </button>
+            </div>
+        </div>
+
+        <!-- Results Section -->
+        <div id="result-container">
+            <!-- Results will be dynamically inserted here -->
+        </div>
+    </div>
+
+    <script>
+        // --- DATA ---
+        // This data is synthesized from public sources on Uzbekistan's geography and renewable energy assessments.
+        // Solar: Based on national data (300+ sunny days).
+        // Wind: Based on wind atlases showing high potential in Navoi, Karakalpakstan, and specific mountain ranges.
+        // Hydro: Based on the presence of major rivers (Amu Darya, Syr Darya) and canal networks.
+        const energyData = {
+            "Tashkent Region": {
+                districts: ["Bekabad", "Bustonliq", "Buka", "Chinoz", "Qibray", "Ohangaron", "Oqqoʻrgʻon", "Parkent", "Piskent", "Quyichirchiq", "Zangiota", "Oʻrtachirchiq", "Yangiyoʻl", "Yuqorichirchiq", "Tashkent"],
+                solar: {
+                    potential: "High",
+                    details: "Excellent solar irradiation (5.0-5.5 kWh/m²/day). Favorable for both large-scale and rooftop solar installations."
+                },
+                wind: {
+                    potential: "Moderate",
+                    details: "Foothills of the Tien Shan mountains in the east provide some wind potential, especially in areas like Bustonliq and Parkent."
+                },
+                hydro: {
+                    potential: "High",
+                    details: "Extensive network of rivers (Chirchiq, Ohangaron) and canals, supporting numerous small and medium hydropower plants."
+                }
+            },
+            "Andijan Region": {
+                districts: ["Andijan", "Asaka", "Baliqchi", "Boz", "Buloqboshi", "Izboskan", "Jalaquduq", "Xojobod", "Qoʻrgʻontepa", "Marhamat", "Oltinkoʻl", "Paxtaobod", "Shahrixon", "Ulugʻnor"],
+                solar: {
+                    potential: "High",
+                    details: "Located in the sunny Fergana Valley, with high solar irradiation (5.0-5.5 kWh/m²/day)."
+                },
+                wind: {
+                    potential: "Low",
+                    details: "Sheltered by mountains, the Fergana Valley generally has low average wind speeds, making large-scale wind power less viable."
+                },
+                hydro: {
+                    potential: "Medium",
+                    details: "Relies on the Great Fergana Canal and other irrigation networks, offering good potential for small-scale hydropower."
+                }
+            },
+            "Bukhara Region": {
+                districts: ["Olot", "Bukhara", "Gʻijduvon", "Jondor", "Kogon", "Qorakoʻl", "Qorovulbozor", "Peshku", "Romitan", "Shofirkon", "Vobkent"],
+                solar: {
+                    potential: "Very High",
+                    details: "One of the highest solar potentials in the country (>6.0 kWh/m²/day) due to its arid climate and clear skies. Several large-scale solar projects are under development here."
+                },
+                wind: {
+                    potential: "Moderate",
+                    details: "Open desert landscapes provide consistent, moderate winds, suitable for wind farm development."
+                },
+                hydro: {
+                    potential: "Low",
+                    details: "Limited water resources. Potential is restricted to small hydro installations on major irrigation canals like the Amu-Bukhara canal."
+                }
+            },
+            "Fergana Region": {
+                districts: ["Oltiariq", "Bagʻdod", "Beshariq", "Buvayda", "Dangʻara", "Fergana", "Furqat", "Qoʻshtepa", "Quva", "Rishton", "Soʻx", "Toshloq", "Uchkoʻprik", "Oʻzbekiston", "Yozyovon"],
+                solar: {
+                    potential: "High",
+                    details: "Excellent solar potential within the Fergana Valley, similar to Andijan, with high irradiation levels."
+                },
+                wind: {
+                    potential: "Low",
+                    details: "Low wind speeds due to the valley's sheltered geography."
+                },
+                hydro: {
+                    potential: "Medium",
+                    details: "Significant potential from the Great Fergana Canal and Syr Darya river, suitable for small and medium HPPs."
+                }
+            },
+            "Jizzakh Region": {
+                districts: ["Arnasoy", "Baxmal", "Doʻstlik", "Forish", "Gʻallaorol", "Sharof Rashidov", "Mirzachoʻl", "Paxtakor", "Yangiobod", "Zomin", "Zafarobod", "Zarbdor"],
+                solar: {
+                    potential: "Very High",
+                    details: "High solar irradiation and large tracts of suitable land. The region is a key target for large-scale solar farm development."
+                },
+                wind: {
+                    potential: "High",
+                    details: "Mountain ranges and open plains, particularly in Forish and G'allaorol districts, create strong wind corridors, making it a prime location for wind energy."
+                },
+                hydro: {
+                    potential: "Low",
+                    details: "Limited surface water resources, restricting hydropower potential."
+                }
+            },
+            "Namangan Region": {
+                districts: ["Chortoq", "Chust", "Kosonsoy", "Mingbuloq", "Namangan", "Norin", "Pop", "Toʻraqoʻrgʻon", "Uchqoʻrgʻon", "Uychi", "Yangiqoʻrgʻon"],
+                solar: {
+                    potential: "High",
+                    details: "Good solar potential as part of the Fergana Valley, with ample sunlight year-round."
+                },
+                wind: {
+                    potential: "Low",
+                    details: "Generally low wind speeds, not ideal for large-scale wind generation."
+                },
+                hydro: {
+                    potential: "High",
+                    details: "The Naryn and Syr Darya rivers provide substantial hydropower potential, with several key HPPs located in the region."
+                }
+            },
+            "Navoiy Region": {
+                districts: ["Konimex", "Qiziltepa", "Xatirchi", "Navbahor", "Karmana", "Nurota", "Tomdi", "Uchquduq"],
+                solar: {
+                    potential: "Very High",
+                    details: "Exceptional solar potential with some of the highest irradiation rates in the world. Home to Uzbekistan's first major utility-scale solar plant."
+                },
+                wind: {
+                    potential: "Very High",
+                    details: "Considered one of the best regions for wind energy in Uzbekistan, with vast open spaces (Kyzylkum Desert) and strong, consistent winds. Zarafshan wind farm is a major project here."
+                },
+                hydro: {
+                    potential: "Low",
+                    details: "Arid region with very limited water resources for hydropower."
+                }
+            },
+            "Karakalpakstan": {
+                districts: ["Amudaryo", "Beruniy", "Chimboy", "Ellikqal'a", "Kegeyli", "Moʻynoq", "Nukus", "Qanlikoʻl", "Qoʻngʻirot", "Qoraoʻzak", "Shumanay", "Taxtakoʻpir", "Toʻrtkoʻl", "Xoʻjayli"],
+                solar: {
+                    potential: "Very High",
+                    details: "Excellent solar potential due to its desert climate and vast, flat lands."
+                },
+                wind: {
+                    potential: "Very High",
+                    details: "The Ustyurt Plateau and open plains offer some of the strongest and most consistent wind resources in the country, ideal for large-scale wind farms."
+                },
+                hydro: {
+                    potential: "Medium",
+                    details: "Potential is concentrated along the Amu Darya river delta, but overall water scarcity and the Aral Sea crisis limit large-scale development."
+                }
+            },
+            "Samarqand Region": {
+                districts: ["Bulungʻur", "Ishtixon", "Jomboy", "Kattakurgan", "Narpay", "Nurobod", "Oqdaryo", "Paxtachi", "Payariq", "Pastdargʻom", "Samarqand", "Toyloq", "Urgut"],
+                solar: {
+                    potential: "High",
+                    details: "Excellent solar irradiation (5.5-6.0 kWh/m²/day) and numerous sunny days make it ideal for solar energy projects."
+                },
+                wind: {
+                    potential: "Moderate",
+                    details: "Mountain ranges to the south and east can create viable wind corridors, particularly in districts like Urgut and Nurobod."
+                },
+                hydro: {
+                    potential: "Medium",
+                    details: "The Zarafshan River and associated canals provide good opportunities for small to medium-sized hydropower plants."
+                }
+            },
+            "Sirdaryo Region": {
+                districts: ["Oqoltin", "Boyovut", "Guliston", "Xovos", "Mirzaobod", "Sardoba", "Sayxunobod", "Sirdaryo"],
+                solar: {
+                    potential: "High",
+                    details: "Good solar potential with high irradiation, suitable for agrivoltaics and large-scale farms."
+                },
+                wind: {
+                    potential: "Low",
+                    details: "Generally flat and agricultural, with lower average wind speeds."
+                },
+                hydro: {
+                    potential: "Medium",
+                    details: "The Syr Darya river and numerous large canals provide significant potential for hydropower generation."
+                }
+            },
+            "Surxondaryo Region": {
+                districts: ["Angor", "Bandixon", "Boysun", "Denov", "Jarqoʻrgʻon", "Qiziriq", "Qumqoʻrgʻon", "Muzrabot", "Oltinsoy", "Sariosiyo", "Sherobod", "Shoʻrchi", "Termiz", "Uzun"],
+                solar: {
+                    potential: "Very High",
+                    details: "The southernmost region with very high temperatures and solar irradiation, making it a prime location for solar power."
+                },
+                wind: {
+                    potential: "Moderate",
+                    details: "Mountainous areas, particularly in Boysun and Sariosiyo, have good wind potential."
+                },
+                hydro: {
+                    potential: "High",
+                    details: "The Amu Darya river and its tributaries (Surkhan, Sherabad) provide substantial hydropower resources."
+                }
+            },
+            "Qashqadaryo Region": {
+                districts: ["Chiroqchi", "Dehqonobod", "Gʻuzor", "Qamashi", "Qarshi", "Koson", "Kasbi", "Kitob", "Muborak", "Nishon", "Shahrisabz", "Yakkabogʻ"],
+                solar: {
+                    potential: "Very High",
+                    details: "Excellent solar potential with high irradiation and clear skies, suitable for large-scale solar projects."
+                },
+                wind: {
+                    potential: "Moderate",
+                    details: "Some potential in foothill and open steppe areas, but generally less than in Navoiy or Karakalpakstan."
+                },
+                hydro: {
+                    potential: "Medium",
+                    details: "The Qashqadaryo River and various reservoirs (Tallymarjan, Hisorak) provide good opportunities for hydropower."
+                }
+            },
+            "Xorazm Region": {
+                districts: ["Bogʻot", "Gurlan", "Xonqa", "Hazorasp", "Khiva", "Qoʻshkoʻpir", "Shovot", "Urganch", "Yangiariq", "Yangibozor", "Tuproqqalʼa"],
+                solar: {
+                    potential: "High",
+                    details: "Good solar potential in this arid region, with high levels of sunshine throughout the year."
+                },
+                wind: {
+                    potential: "Low",
+                    details: "Generally low wind speeds, not considered a primary region for wind energy."
+                },
+                hydro: {
+                    potential: "Medium",
+                    details: "Extensive irrigation canal network fed by the Amu Darya provides significant potential for small-scale hydropower."
+                }
+            }
+        };
+
+        // --- DOM ELEMENTS ---
+        const regionSelect = document.getElementById('region');
+        const districtSelect = document.getElementById('district');
+        const estimateBtn = document.getElementById('estimate-btn');
+        const resultContainer = document.getElementById('result-container');
+
+        // --- FUNCTIONS ---
+
+        /**
+         * Populates the region dropdown on page load.
+         */
+        function populateRegions() {
+            const regions = Object.keys(energyData);
+            regions.sort(); // Sort regions alphabetically
+            regions.forEach(region => {
+                const option = document.createElement('option');
+                option.value = region;
+                option.textContent = region;
+                regionSelect.appendChild(option);
+            });
+        }
+
+        /**
+         * Populates the district dropdown based on the selected region.
+         */
+        function populateDistricts(region) {
+            districtSelect.innerHTML = '<option value="">Select a District</option>'; // Reset districts
+            districtSelect.disabled = true;
+
+            if (region && energyData[region]) {
+                const districts = energyData[region].districts;
+                districts.sort(); // Sort districts alphabetically
+                districts.forEach(district => {
+                    const option = document.createElement('option');
+                    option.value = district;
+                    option.textContent = district;
+                    districtSelect.appendChild(option);
+                });
+                districtSelect.disabled = false;
+            } else {
+                districtSelect.innerHTML = '<option value="">Select a Region First</option>';
+            }
+        }
+
+        /**
+         * Creates an icon for the energy type.
+         */
+        function createIcon(type) {
+            const icons = {
+                solar: `<svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-yellow-500" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 2a1 1 0 011 1v1a1 1 0 11-2 0V3a1 1 0 011-1zm4 8a4 4 0 11-8 0 4 4 0 018 0zm-.464 4.95l.707.707a1 1 0 001.414-1.414l-.707-.707a1 1 0 00-1.414 1.414zm2.12-10.607a1 1 0 010 1.414l-.706.707a1 1 0 11-1.414-1.414l.707-.707a1 1 0 011.414 0zM17 11a1 1 0 100-2h-1a1 1 0 100 2h1zm-7 4a1 1 0 011 1v1a1 1 0 11-2 0v-1a1 1 0 011-1zM5.05 14.95a1 1 0 001.414 1.414l.707-.707a1 1 0 00-1.414-1.414l-.707.707zm-2.12-2.122a1 1 0 011.414 0l.707.707a1 1 0 11-1.414 1.414l-.707-.707a1 1 0 010-1.414zM4 11a1 1 0 100-2H3a1 1 0 100 2h1z" clip-rule="evenodd" /></svg>`,
+                wind: `<svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-blue-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg>`,
+                hydro: `<svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-cyan-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 8h16M4 16h16" /></svg>`
+            };
+            return icons[type] || '';
+        }
+
+        /**
+         * Displays the estimation results.
+         */
+        function displayResults(region, district) {
+            resultContainer.innerHTML = ''; // Clear previous results
+
+            if (!region || !district) {
+                resultContainer.innerHTML = `<div class="text-center text-red-500 bg-red-100 p-4 rounded-lg">Please select both a region and a district.</div>`;
+                return;
+            }
+
+            const data = energyData[region];
+            if (!data) {
+                resultContainer.innerHTML = `<div class="text-center text-red-500 bg-red-100 p-4 rounded-lg">No data available for the selected region.</div>`;
+                return;
+            }
+
+            // Determine best potential
+            const potentials = {
+                'Very High': 4,
+                'High': 3,
+                'Moderate': 2,
+                'Medium': 2,
+                'Low': 1
+            };
+
+            const solarScore = potentials[data.solar.potential] || 0;
+            const windScore = potentials[data.wind.potential] || 0;
+            const hydroScore = potentials[data.hydro.potential] || 0;
+
+            let bestOption = 'Solar';
+            if (windScore > solarScore && windScore > hydroScore) bestOption = 'Wind';
+            if (hydroScore > solarScore && hydroScore > windScore) bestOption = 'Hydro';
+            if (windScore === solarScore && windScore > hydroScore) bestOption = 'Solar & Wind';
+            if (windScore === hydroScore && windScore > solarScore) bestOption = 'Wind & Hydro';
+            if (solarScore === hydroScore && solarScore > windScore) bestOption = 'Solar & Hydro';
+            if (solarScore === hydroScore && solarScore === windScore) bestOption = 'All three equally';
+
+
+            // Create result header
+            const header = document.createElement('div');
+            header.className = 'mb-6 text-center';
+            header.innerHTML = `
+                <h2 class="text-2xl font-bold text-gray-800">Energy Potential for ${district}, ${region}</h2>
+                <p class="mt-2 text-lg text-teal-600 font-semibold">Primary Recommendation: <span class="underline">${bestOption}</span></p>
+            `;
+            resultContainer.appendChild(header);
+
+            // Create cards for each energy type
+            const cardsContainer = document.createElement('div');
+            cardsContainer.className = 'grid grid-cols-1 md:grid-cols-3 gap-6';
+
+            const energyTypes = ['solar', 'wind', 'hydro'];
+            energyTypes.forEach((type, index) => {
+                const cardData = data[type];
+                const card = document.createElement('div');
+                card.className = 'card bg-white p-6 rounded-xl shadow-md border-t-4';
+                card.style.animationDelay = `${index * 100}ms`;
+
+                let borderColor = 'border-gray-300';
+                if (cardData.potential === 'Very High') borderColor = 'border-green-500';
+                if (cardData.potential === 'High') borderColor = 'border-green-400';
+                if (cardData.potential === 'Moderate' || cardData.potential === 'Medium') borderColor = 'border-yellow-500';
+                if (cardData.potential === 'Low') borderColor = 'border-red-500';
+                card.classList.add(borderColor);
+
+                card.innerHTML = `
+                    <div class="flex items-center mb-4">
+                        ${createIcon(type)}
+                        <h3 class="ml-3 text-xl font-semibold text-gray-900 capitalize">${type} Power</h3>
+                    </div>
+                    <div>
+                        <p class="text-lg font-medium text-gray-700">Potential: <span class="font-bold ${borderColor.replace('border-', 'text-')}">${cardData.potential}</span></p>
+                        <p class="mt-2 text-sm text-gray-600">${cardData.details}</p>
+                    </div>
+                `;
+                cardsContainer.appendChild(card);
+            });
+
+            resultContainer.appendChild(cardsContainer);
+        }
+
+        // --- EVENT LISTENERS ---
+
+        // Populate districts when a region is selected
+        regionSelect.addEventListener('change', (e) => {
+            populateDistricts(e.target.value);
+            estimateBtn.disabled = true; // Disable button until a district is also chosen
+            resultContainer.innerHTML = ''; // Clear results on region change
+        });
+
+        // Enable button when a district is selected
+        districtSelect.addEventListener('change', () => {
+            if (regionSelect.value && districtSelect.value) {
+                estimateBtn.disabled = false;
+            } else {
+                estimateBtn.disabled = true;
+            }
+        });
+
+        // Perform estimation on button click
+        estimateBtn.addEventListener('click', () => {
+            const selectedRegion = regionSelect.value;
+            const selectedDistrict = districtSelect.value;
+            displayResults(selectedRegion, selectedDistrict);
+        });
+
+        // --- INITIALIZATION ---
+        window.onload = () => {
+            populateRegions();
+            estimateBtn.disabled = true; // Initially disable the button
+        };
+    </script>
+</body>
+
+</html>
